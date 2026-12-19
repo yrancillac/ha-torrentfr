@@ -1,0 +1,63 @@
+{% if error %}
+<div class="notice error">{{ error }}</div>
+{% else %}
+{% for w in warnings %}<div class="notice warn">{{ w }}</div>{% endfor %}
+<p class="meta">{{ shown }} release{{ '' if shown == 1 else 's' }}{% if hidden %} · {{ hidden }} hidden by filters{% endif %}{% if f.month %} · {{ f.month }}{% endif %}{% if sources and sources|length > 1 %} · {% for name, n in sources.items() %}{{ name }} {{ n }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</p>
+{% if not groups and not more %}<p class="empty">Nothing to show. Try loosening the filters.</p>{% endif %}
+{% for g in groups %}
+{% set first = g.releases[0] %}
+<article class="card" data-key="{{ g.key }}">
+  <a class="cover" href="#" title="Play trailer" hx-get="trailer?id={{ first.id }}" hx-target="#modal">
+    <img src="poster?id={{ first.id }}" loading="lazy" alt=""
+         onerror="this.parentNode.classList.add('noimg'); this.remove()">
+    <span class="play">▶</span>
+  </a>
+  <div class="body">
+    <header>
+      <span class="badge {{ g.kind }}">{{ 'Series' if g.kind == 'series' else 'Movie' }}</span>
+      <h2>{{ g.title }}{% if g.year %} <span class="year">({{ g.year }})</span>{% endif %}</h2>
+      {% if g.in_library %}<span class="badge lib">In library</span>{% endif %}
+    </header>
+    {% if g.description is not none %}
+    <div class="desc desc-text" onclick="this.classList.toggle('open')">
+      {% if g.description %}<p>{{ g.description }}</p>{% else %}<p class="muted">No description available.</p>{% endif %}
+    </div>
+    {% else %}
+    <div class="desc desc-text" onclick="this.classList.toggle('open')" hx-get="describe?id={{ first.id }}" hx-trigger="revealed" hx-swap="innerHTML">
+      <span class="spinner"></span>
+    </div>
+    {% endif %}
+    <ul class="releases">
+      {% for r in g.releases %}
+      {% set p = r.parsed %}
+      <li class="rel{% if r.present %} present{% endif %}">
+        <div class="info">
+          <div class="tags">
+            {% if p.se_label %}<span class="tag se">{{ p.se_label }}</span>{% endif %}
+            {% if p.resolution %}<span class="tag res">{{ p.resolution }}</span>{% endif %}
+            {% if p.source %}<span class="tag {{ 'cam' if p.is_cam else 'src' }}">{{ p.source }}</span>{% endif %}
+            {% for lang in p.languages %}<span class="tag lang">{{ lang }}</span>{% endfor %}
+            {% if loop.first %}<span hx-get="meta?id={{ first.id }}" hx-trigger="revealed" hx-swap="outerHTML"></span>{% endif %}
+            {% if r.present %}<span class="tag ok">Downloaded</span>{% endif %}
+          </div>
+          <div class="raw" title="{{ r.raw }}">{{ r.raw }}</div>
+          <div class="stats">{{ r.size_label }}{% if r.seeders is not none %} · ▲ {{ r.seeders }}{% endif %}{% if r.leechers is not none %} ▼ {{ r.leechers }}{% endif %}{% if r.age_label %} · {{ r.age_label }}{% endif %}{% for src in r.sources %} · <a href="{{ src.info_url or '#' }}" target="_blank" rel="noopener noreferrer" class="src {{ 't9' if src.is_t9 else '' }}">{{ src.name }}</a>{% endfor %}</div>
+        </div>
+        {% set oob = false %}{% include "_status.html" %}
+        <button class="get" hx-post="grab" hx-vals='{"id": "{{ r.id }}"}' hx-target="#modal">Get</button>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</article>
+{% endfor %}
+{% if more %}
+{# auto-load on scroll; when the filters hide everything, ask instead of chaining page loads #}
+<div class="more" hx-get="releases?pages={{ f.pages + 1 }}" hx-include="#filters" hx-target="#results"
+     hx-trigger="{{ 'intersect once' if groups else 'click' }}">
+  {% if groups %}<span class="spinner"></span> Loading more…
+  {% else %}<span class="empty">Nothing matches on the first {{ f.pages }} page{{ 's' if f.pages > 1 else '' }}.</span>
+  <button type="button">Search older pages</button>{% endif %}
+</div>
+{% endif %}
+{% endif %}

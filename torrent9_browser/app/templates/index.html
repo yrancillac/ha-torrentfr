@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="{{ base }}/">
+  <title>TorrentFr</title>
+  <link rel="stylesheet" href="static/style.css?v={{ v }}">
+  <script src="static/htmx.min.js?v={{ v }}"></script>
+</head>
+<body>
+<header class="top">
+  <form id="filters" class="filters collapsed" hx-get="releases" hx-target="#results" hx-indicator="#spinner"
+        hx-trigger="change, submit, keyup changed delay:600ms from:#q">
+    <div class="searchbar">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" name="q" placeholder="Search… (empty = latest)" autocomplete="off">
+        <span id="spinner" class="htmx-indicator spinner"></span>
+      </label>
+      <button type="button" id="filters-toggle" class="icon-btn toggle" title="Filters" aria-label="Show filters"
+              aria-expanded="false" aria-controls="filter-body">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>
+        <span class="dot" hidden></span>
+      </button>
+    </div>
+    <div id="filter-body" class="filter-body">
+
+    <div class="row controls">
+      <div class="segmented" role="radiogroup" aria-label="Type">
+        {% for v, label in [("all", "All"), ("movie", "Movies"), ("series", "Series")] %}
+        <label><input type="radio" name="kind" value="{{ v }}" {% if loop.first %}checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="segmented" role="radiogroup" aria-label="Season packs">
+        {% for v, label in [("all", "Packs & episodes"), ("season", "Full seasons"), ("episode", "Episodes")] %}
+        <label><input type="radio" name="pack" value="{{ v }}" {% if loop.first %}checked{% endif %}><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+      <label class="select" aria-label="Upload month">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+        <select name="month">
+          <option value="">All dates</option>
+          {% for v, label in months %}<option value="{{ v }}">{{ label }}</option>{% endfor %}
+        </select>
+      </label>
+      <button type="button" class="icon-btn small" title="Refresh from the sites" aria-label="Refresh"
+              hx-get="releases?refresh=1" hx-include="#filters" hx-target="#results" hx-indicator="#spinner"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></button>
+    </div>
+
+    <div class="row bottom">
+      <div class="chips" role="group" aria-label="Languages">
+        {% for lang in lang_choices %}
+        <label class="chip"><input type="checkbox" name="langs" value="{{ lang }}" {% if lang in f.langs %}checked{% endif %}><span>{{ lang }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="switches">
+        {% for name, label, on in [("hide_downloaded", "Hide downloaded", f.hide_downloaded), ("hide_cam", "Hide CAM/TS", f.hide_cam), ("group", "Group by title", f.group)] %}
+        <label class="switch"><input type="checkbox" name="{{ name }}" value="1" {% if on %}checked{% endif %}><span class="track"></span><span>{{ label }}</span></label>
+        {% endfor %}
+      </div>
+    </div>
+    </div>
+  </form>
+</header>
+
+<main id="results" hx-get="releases" hx-include="#filters" hx-trigger="load" hx-indicator="#spinner">
+  <p class="meta">Loading latest releases…</p>
+</main>
+
+<div id="modal"></div>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+
+<script>
+  // Remember filters in this browser (best effort: storage may be unavailable).
+  (function () {
+    const form = document.getElementById("filters");
+    const KEY = "t9b-filters-v2";
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY) || "null");
+      if (saved) {
+        for (const el of form.elements) {
+          if (!el.name || el.name === "q" || !(el.name in saved)) continue;
+          if (el.type === "checkbox" || el.type === "radio") el.checked = saved[el.name].includes(el.value);
+          else el.value = saved[el.name][0] ?? el.value;
+        }
+      }
+    } catch (e) { /* ignore */ }
+    form.addEventListener("change", function () {
+      try {
+        const data = {};
+        for (const el of form.elements) {
+          if (!el.name || el.name === "q") continue;
+          data[el.name] = data[el.name] || [];
+          if ((el.type !== "checkbox" && el.type !== "radio") || el.checked) data[el.name].push(el.value);
+        }
+        localStorage.setItem(KEY, JSON.stringify(data));
+      } catch (e) { /* ignore */ }
+    });
+  })();
+
+  // "Load more" re-renders the whole list: keep the last card seen at the same
+  // place on screen instead of jumping to the bottom of the new list.
+  let moreAnchor = null;
+  document.body.addEventListener("htmx:beforeRequest", function (e) {
+    if (!e.detail.elt.classList || !e.detail.elt.classList.contains("more")) return;
+    const cards = document.querySelectorAll("#results article.card");
+    const last = cards[cards.length - 1];
+    moreAnchor = last ? { key: last.dataset.key, top: last.getBoundingClientRect().top } : null;
+  });
+  document.body.addEventListener("htmx:afterSettle", function (e) {
+    if (!moreAnchor || !e.detail.target || e.detail.target.id !== "results") return;
+    const a = moreAnchor;
+    moreAnchor = null;
+    const el = [...document.querySelectorAll("#results article.card")].find((c) => c.dataset.key === a.key);
+    if (el) window.scrollBy(0, el.getBoundingClientRect().top - a.top);
+  });
+
+  function closeModal() { document.getElementById("modal").innerHTML = ""; }
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+  // Adding to Sonarr can take a while (episode refresh): show a busy dialog.
+  // Toasts disappear by themselves (click to dismiss earlier).
+  htmx.onLoad(function (el) {
+    if (!el.classList || !el.classList.contains("toast")) return;
+    const close = () => { el.classList.add("hide"); setTimeout(() => el.remove(), 300); };
+    el.addEventListener("click", close);
+    setTimeout(close, 5000);
+  });
+  // Row "Get" buttons show a spinner in the button. Actions started from a
+  // dialog (match selection, force) dim that dialog instead: the clicked
+  // button must stay in the page, otherwise htmx drops the response.
+  document.body.addEventListener("htmx:beforeRequest", function (e) {
+    const path = e.detail.requestConfig && e.detail.requestConfig.path || "";
+    if (!(path.startsWith("grab") || path.startsWith("force"))) return;
+    const dialog = e.detail.elt.closest && e.detail.elt.closest("#modal .dialog");
+    if (dialog) dialog.classList.add("is-busy");
+  });
+  document.body.addEventListener("htmx:afterRequest", function (e) {
+    document.querySelectorAll("#modal .dialog.is-busy").forEach((d) => d.classList.remove("is-busy"));
+    if (!e.detail.successful) {
+      const xhr = e.detail.xhr;
+      showToast("Request failed", xhr && xhr.status ? `HTTP ${xhr.status}: ${(xhr.responseText || "").slice(0, 160)}` : "Home Assistant did not answer", true);
+    }
+  });
+  function showToast(title, text, error) {
+    const t = document.createElement("div");
+    t.className = "toast" + (error ? " error" : " ok");
+    t.innerHTML = '<div><b></b><small></small></div>';
+    t.querySelector("b").textContent = title;
+    t.querySelector("small").textContent = text || "";
+    document.getElementById("toasts").appendChild(t);
+    htmx.process(t);
+    const close = () => { t.classList.add("hide"); setTimeout(() => t.remove(), 300); };
+    t.addEventListener("click", close);
+    setTimeout(close, error ? 9000 : 5000);
+  }
+
+  // Filters panel: collapsed by default, state remembered in this browser.
+  (function () {
+    const form = document.getElementById("filters");
+    const btn = document.getElementById("filters-toggle");
+    const dot = btn.querySelector(".dot");
+    const KEY = "t9b-filters-open";
+    let open = false;
+    try { open = localStorage.getItem(KEY) === "1"; } catch (e) { /* ignore */ }
+    const apply = () => {
+      form.classList.toggle("collapsed", !open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      btn.setAttribute("aria-label", open ? "Hide filters" : "Show filters");
+    };
+    // A dot on the button when filters differ from the defaults.
+    const markActive = () => {
+      const v = (n) => (form.querySelector(`input[name="${n}"]:checked`) || {}).value;
+      const active = v("kind") !== "all" || v("pack") !== "all" || form.elements.month.value !== "" ||
+        form.querySelectorAll('input[name="langs"]:checked').length > 0;
+      dot.hidden = !active;
+    };
+    btn.addEventListener("click", () => {
+      open = !open; apply();
+      try { localStorage.setItem(KEY, open ? "1" : "0"); } catch (e) { /* ignore */ }
+    });
+    form.addEventListener("change", markActive);
+    apply(); markActive();
+  })();
+</script>
+</body>
+</html>

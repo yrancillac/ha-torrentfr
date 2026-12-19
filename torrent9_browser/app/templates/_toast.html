@@ -1,0 +1,9 @@
+<div class="toast ok" role="status">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+  <div>
+    <b>{{ res.headline }}</b>
+    <small>{{ rel.push_title or rel.raw }}</small>
+  </div>
+</div>
+<div id="modal" hx-swap-oob="innerHTML"></div>
+{% set r = rel %}{% set oob = true %}{% include "_status.html" %}

@@ -1,0 +1,17 @@
+<div class="overlay" onclick="if (event.target === this) closeModal()">
+  <div class="dialog video">
+    <button class="close" onclick="closeModal()" aria-label="Close">×</button>
+    <h3>{{ m.title }}{% if m.year %} ({{ m.year }}){% endif %}</h3>
+    {% if m.trailer %}
+    <div class="player">
+      <iframe src="https://www.youtube-nocookie.com/embed/{{ m.trailer }}?autoplay=1&rel=0"
+              title="Trailer" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen
+              referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </div>
+    <p class="meta"><a href="https://www.youtube.com/watch?v={{ m.trailer }}" target="_blank" rel="noopener noreferrer">Open on YouTube</a></p>
+    {% else %}
+    <p class="empty">No trailer found for this title (YouTube unreachable from Home Assistant?).</p>
+    <p><a href="https://www.youtube.com/results?search_query={{ query | urlencode }}" target="_blank" rel="noopener noreferrer">Search “{{ query }}” on YouTube</a></p>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,65 @@
+name: TorrentFr
+version: "0.10.0"
+slug: torrent9_browser
+description: Browse and search French torrent sites (Torrent9, World-torrent + Prowlarr indexers), then send them to Sonarr/Radarr and qBittorrent
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: true
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:magnet
+panel_title: TorrentFr
+options:
+  torrent9_url: ""
+  worldtorrent_direct: true
+  worldtorrent_url: ""
+  prowlarr_url: "http://change-me:9696"
+  prowlarr_api_key: ""
+  prowlarr_indexer: "Torrent9"
+  extra_indexers: []
+  sonarr_url: "http://change-me:8989"
+  sonarr_api_key: ""
+  qbittorrent_url: "http://change-me:8081"
+  qbittorrent_username: "admin"
+  qbittorrent_password: ""
+  radarr_url: "http://change-me:7878"
+  radarr_api_key: ""
+  omdb_api_key: ""
+  tmdb_api_key: ""
+  default_languages: []
+  hide_downloaded: true
+  hide_cam: true
+  group_by_title: true
+  cache_minutes: 5
+schema:
+  torrent9_url: str?
+  worldtorrent_direct: bool?
+  worldtorrent_url: str?
+  prowlarr_url: str?
+  prowlarr_api_key: password?
+  prowlarr_indexer: str?
+  extra_indexers:
+    - str
+  sonarr_url: url
+  sonarr_api_key: password
+  sonarr_quality_profile: str?
+  sonarr_root_folder: str?
+  qbittorrent_url: str?
+  qbittorrent_username: str?
+  qbittorrent_password: password?
+  radarr_url: url
+  radarr_api_key: password
+  radarr_quality_profile: str?
+  radarr_root_folder: str?
+  omdb_api_key: password?
+  tmdb_api_key: password?
+  default_min_resolution: list(any|720p|1080p|2160p)?
+  default_languages:
+    - list(MULTI|VF|VOSTFR|VO|VFF|VFQ|FRENCH)
+  hide_downloaded: bool
+  hide_cam: bool
+  group_by_title: bool
+  cache_minutes: int(1,60)

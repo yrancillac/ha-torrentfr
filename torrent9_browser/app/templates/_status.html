@@ -1,0 +1,9 @@
+<span id="st-{{ r.id }}" class="status {{ r.state }}"{% if r.state %} title="{{ r.state_label }}"{% endif %}{% if oob %} hx-swap-oob="true"{% endif %}>
+  {%- if r.state == 'downloaded' -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+  {%- elif r.state == 'downloading' -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>{% if r.progress is not none %}<small>{{ (r.progress * 100) | round | int }}%</small>{% endif %}
+  {%- elif r.state == 'sent' -%}
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>
+  {%- endif -%}
+</span>

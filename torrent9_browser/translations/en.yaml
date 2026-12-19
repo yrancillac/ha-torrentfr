@@ -1,0 +1,67 @@
+configuration:
+  torrent9_url:
+    name: Torrent9 URL
+    description: Current Torrent9 domain, e.g. https://www7.torrent9.to/ (empty = read it from the Prowlarr indexer)
+  worldtorrent_direct:
+    name: Read World-torrent directly
+    description: Scrape World-torrent (Darkfox/Oxtorrent/Torrent911) like Torrent9, with all its pages, instead of only the 50 latest releases Prowlarr returns
+  worldtorrent_url:
+    name: World-torrent URL
+    description: Current World-torrent domain, e.g. https://www.darkfox8.cc/ (empty = read it from the World-torrent indexer in Prowlarr)
+  prowlarr_url:
+    name: Prowlarr URL
+    description: Optional, only used to read the current Torrent9 domain from the Prowlarr indexer
+  prowlarr_api_key:
+    name: Prowlarr API key
+    description: Prowlarr > Settings > General > API Key
+  prowlarr_indexer:
+    name: Prowlarr indexer name
+    description: Name of the indexer in Prowlarr (exact or partial match)
+  extra_indexers:
+    name: Extra Prowlarr indexers
+    description: Other indexers from Prowlarr shown next to Torrent9 (e.g. "1337x"). World-torrent is skipped here when it is read directly. Identical torrents are grouped.
+  sonarr_url:
+    name: Sonarr URL
+  sonarr_api_key:
+    name: Sonarr API key
+  sonarr_quality_profile:
+    name: Sonarr quality profile
+    description: Profile used for new series (empty = first profile)
+  sonarr_root_folder:
+    name: Sonarr root folder
+    description: Root folder for new series (empty = first root folder)
+  qbittorrent_url:
+    name: qBittorrent Web UI URL
+    description: Used only by "Send to qBittorrent anyway" when Sonarr/Radarr reject a release
+  qbittorrent_username:
+    name: qBittorrent username
+  qbittorrent_password:
+    name: qBittorrent password
+  radarr_url:
+    name: Radarr URL
+  radarr_api_key:
+    name: Radarr API key
+  radarr_quality_profile:
+    name: Radarr quality profile
+    description: Profile used for new movies (empty = first profile)
+  radarr_root_folder:
+    name: Radarr root folder
+    description: Root folder for new movies (empty = first root folder)
+  omdb_api_key:
+    name: OMDb API key (optional)
+    description: Free key from omdbapi.com, gives IMDb ratings for series (movies already get them from Radarr)
+  tmdb_api_key:
+    name: TMDB API key (optional)
+    description: Free key from themoviedb.org, gives French trailers first and trailers for series
+  default_languages:
+    name: Default languages
+    description: Pre-selected language filter, VF = VFF + VFQ + FRENCH (empty = all languages)
+  hide_downloaded:
+    name: Hide downloaded by default
+  hide_cam:
+    name: Hide CAM/TS by default
+  group_by_title:
+    name: Group by title by default
+  cache_minutes:
+    name: Cache duration (minutes)
+    description: How long Prowlarr and library results are cached

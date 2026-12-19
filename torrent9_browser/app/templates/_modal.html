@@ -1,0 +1,43 @@
+<div class="overlay" onclick="if (event.target === this) closeModal()">
+  <div class="dialog">
+    <button class="close" onclick="closeModal()" aria-label="Close">×</button>
+    {% if mode == 'match' %}
+      <h3>Which {{ 'series' if need.kind == 'series' else 'movie' }} is this?</h3>
+      <p class="raw">{{ rel.raw }}</p>
+      <form class="lookup" hx-get="lookup" hx-target="#modal">
+        <input type="hidden" name="id" value="{{ rel.id }}">
+        <input type="search" name="term" value="{{ need.term }}" placeholder="Title (English title often works best)">
+        <button type="submit">Search</button>
+      </form>
+      {% if need.error %}<div class="notice error">{{ need.error }}</div>{% endif %}
+      {% if not need.candidates and not need.error %}<p class="empty">No match. Try another title.</p>{% endif %}
+      <ul class="cands">
+        {% for c in need.candidates %}
+        <li>
+          {% if c.poster %}<img src="{{ c.poster }}" alt="" loading="lazy">{% else %}<div class="noposter"></div>{% endif %}
+          <div class="cinfo">
+            <b>{{ c.title }}</b>{% if c.year %} ({{ c.year }}){% endif %}
+            {% if c.in_library %}<span class="badge lib">In library</span>{% endif %}
+            {% if c.extra %}<small>{{ c.extra }}</small>{% endif %}
+            <p>{{ c.overview | truncate(180) }}</p>
+          </div>
+          <button class="get" hx-post="grab" hx-vals='{"id": "{{ rel.id }}", "target_id": "{{ c.id }}"}' hx-target="#modal">Select</button>
+        </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <h3 class="{{ 'ok' if res.ok else 'ko' }}">{{ '✓' if res.ok else '✕' }} {{ res.headline }}</h3>
+      <ul class="details">{% for line in res.details %}<li>{{ line }}</li>{% endfor %}</ul>
+      {% if res.can_force and rel %}
+      <div class="force">
+        <p>Send it to qBittorrent anyway? {{ rel.push_app }} will import the files when the download completes.</p>
+        <button class="get" hx-post="force" hx-vals='{"id": "{{ rel.id }}"}' hx-target="#modal">Send to qBittorrent anyway</button>
+      </div>
+      {% endif %}
+      {% if not res.ok and rel %}
+      <p><a href="#" hx-get="lookup?id={{ rel.id }}" hx-target="#modal">Wrong title? Pick another match</a></p>
+      {% endif %}
+      <button onclick="closeModal()">Close</button>
+    {% endif %}
+  </div>
+</div>
