@@ -1,17 +1,16 @@
 # TorrentFr
 
-Browse the latest Torrent9 releases (or search them), filter them, and send
+Browse the latest Torrent9 and World-torrent releases (or search them), filter them, and send
 the one you pick to Sonarr (series) or Radarr (movies). Sonarr/Radarr then hand the torrent to qBittorrent and import
 the file when it is done, exactly as if they had found it themselves.
 
-## Install (local add-on)
+## Install
 
-1. Copy the `torrent9_browser` folder into the `/addons` folder of Home
-   Assistant (Samba share `addons`, or the SSH / Studio Code Server add-on).
-2. **Settings → Add-ons → Add-on store → ⋮ → Check for updates**.
-3. Open **Local add-ons → Torrent9 Browser → Install** (the image is built on
+1. **Settings → Apps → App store → ⋮ → Repositories**, add
+   `https://github.com/yrancillac/ha-torrentfr`.
+2. Find **TorrentFr** in the store and click **Install** (the image is built on
    the device, it takes a few minutes).
-4. Fill in the **Configuration** tab, start the add-on, and enable
+3. Fill in the **Configuration** tab, start the app, and enable
    **Show in sidebar**.
 
 ## Configuration

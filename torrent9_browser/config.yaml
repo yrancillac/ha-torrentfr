@@ -1,6 +1,7 @@
 name: TorrentFr
 version: "0.10.0"
 slug: torrent9_browser
+url: https://github.com/yrancillac/ha-torrentfr
 description: Browse and search French torrent sites (Torrent9, World-torrent + Prowlarr indexers), then send them to Sonarr/Radarr and qBittorrent
 arch:
   - aarch64
